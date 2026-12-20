@@ -5,7 +5,11 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
 }
-
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
 android {
     namespace = "com.example.salla"
     compileSdk = 36
@@ -32,13 +36,15 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
         compose = true
     }
+
+
 }
 
 dependencies {
@@ -82,7 +88,17 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-
-
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
 
 }
+
+configurations.all {
+    resolutionStrategy {
+        force("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+        force("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+        force("androidx.lifecycle:lifecycle-viewmodel-compose-android:2.10.0")
+        force("androidx.lifecycle:lifecycle-runtime-compose-android:2.10.0")
+    }
+}
+
