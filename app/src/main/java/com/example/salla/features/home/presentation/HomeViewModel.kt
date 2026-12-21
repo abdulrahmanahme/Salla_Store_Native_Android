@@ -1,91 +1,80 @@
 package com.example.salla.features.home.presentation
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.salla.core.ui.components.ErrorView
-import com.example.salla.core.ui.components.LoadingView
-import com.example.salla.core.ui.components.ProductCard
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HomeScreen(
-    onProductClick: (Int) -> Unit,
-    onSearchClick: () -> Unit,
-    onFavoritesClick: () -> Unit,
-    viewModel: HomeViewModel = hiltViewModel()
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.salla.data.model.Product
+import com.example.salla.data.repository.FavoriteRepository
+import com.example.salla.data.repository.ProductRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Salla") },
-                actions = {
-                    IconButton(onClick = onSearchClick) {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = "Search"
-                        )
-                    }
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val productRepository: ProductRepository,
+    private val favoriteRepository: FavoriteRepository
+) : ViewModel() {
 
-                    IconButton(onClick = onFavoritesClick) {
-                        Icon(
-                            Icons.Default.Favorite,
-                            contentDescription = "Favorites"
-                        )
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState = _uiState.asStateFlow()
 
-        when {
-            state.isLoading -> LoadingView()
+    init {
+        getProducts()
+        observeFavorites()
+    }
 
-            state.error != null && state.products.isEmpty() -> {
-                ErrorView(
-                    message = state.error!!,
-                    onRetry = viewModel::getProducts
-                )
+
+    fun getProducts() {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoading = true, error = null)
             }
 
-            else -> {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(
-                        items = state.products,
-                        key = { it.id }
-                    ) { product ->
+            try {
+                val products = productRepository.getProducts()
 
-                        ProductCard(
-                            product = product,
-                            isFavorite = product.id in state.favoriteIds,
-                            onFavoriteClick = {
-                                viewModel.toggleFavorite(product)
-                            },
-                            onProductClick = {
-                                onProductClick(product.id)
-                            }
-                        )
-                    }
+                _uiState.update {
+                    it.copy(
+                        products = products,
+                        isLoading = false
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = e.message ?: "Something went wrong"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeFavorites() {
+        viewModelScope.launch {
+            favoriteRepository.favorites.collect { favorites ->
+
+                _uiState.update {
+                    it.copy(
+                        favoriteIds = favorites.map { product ->
+                            product.id
+                        }.toSet()
+                    )
+                }
+            }
+        }
+    }
+
+    fun toggleFavorite(product: Product) {
+        viewModelScope.launch {
+            try {
+                favoriteRepository.toggleFavorite(product)
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(error = e.message ?: "Could not update favorite")
                 }
             }
         }

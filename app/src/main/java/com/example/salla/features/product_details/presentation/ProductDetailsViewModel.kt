@@ -18,7 +18,9 @@ class ProductDetailsViewModel @Inject constructor(
     private val productRepository: ProductRepository,
     private val favoriteRepository: FavoriteRepository
 ) : ViewModel() {
-
+    fun retry() {
+        getProduct()
+    }
     private val productId: Int =
         checkNotNull(savedStateHandle["productId"])
 

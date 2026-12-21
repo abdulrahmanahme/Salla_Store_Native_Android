@@ -19,7 +19,9 @@ class SearchViewModel @Inject constructor(
     private val productRepository: ProductRepository,
     private val favoriteRepository: FavoriteRepository
 ) : ViewModel() {
-
+    fun retry() {
+        loadProducts()
+    }
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState = _uiState.asStateFlow()
 

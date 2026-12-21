@@ -43,7 +43,7 @@ fun ProductDetailsScreen(
             state.error != null -> {
                 ErrorView(
                     message = state.error!!,
-                    onRetry = {}
+                    onRetry = viewModel::retry
                 )
             }
 

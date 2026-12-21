@@ -61,7 +61,7 @@ fun SearchScreen(
                 state.error != null && state.products.isEmpty() -> {
                     ErrorView(
                         message = state.error!!,
-                        onRetry = {}
+                        onRetry = viewModel::retry
                     )
                 }
 
